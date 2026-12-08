@@ -1,0 +1,79 @@
+
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071226">
+<title>FRAGMENT-CONVERTING</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#06101f;--panel:#0d1b31;--line:#203958;--muted:#91a7c4;--text:#eff6ff;--cyan:#69d7ff;--green:#73e0ad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#15365d 0,#09172b 42%,var(--bg) 75%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;padding-top:18px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.brand{font-size:13px;letter-spacing:2px;font-weight:800;color:#b9dfff}.live{font-size:11px;color:var(--green);border:1px solid #285b4c;padding:6px 9px;border-radius:20px}
+h1{font-size:27px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.card{background:linear-gradient(145deg,rgba(17,39,68,.96),rgba(9,24,44,.96));border:1px solid var(--line);border-radius:20px;padding:17px;margin:12px 0;box-shadow:0 12px 30px #0003}
+label{display:block;color:var(--muted);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:9px}
+input{width:100%;background:#071426;border:1px solid #294666;color:white;border-radius:12px;padding:14px;font-size:23px;font-weight:700;outline:none}
+input:focus{border-color:var(--cyan)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.small input{font-size:17px;padding:12px}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#071426;border:1px solid #1d3552;border-radius:14px;padding:13px}.metric span{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}.metric strong{font-size:19px;overflow-wrap:anywhere}.profit strong{color:var(--green)}
+.note{font-size:11px;line-height:1.5;color:var(--muted);margin:12px 2px}.status{font-size:11px;color:var(--muted);line-height:1.5}.refresh{width:100%;border:0;border-radius:13px;padding:13px;background:linear-gradient(90deg,#1765a6,#1689a8);color:white;font-weight:700;font-size:15px;margin-top:12px}
+.footer{text-align:center;color:#7189a8;font-size:10px;letter-spacing:1px;margin:25px 0 8px}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">✦ FRAGMENT-CONVERTING</div><div class="live" id="live">ЗАГРУЗКА КУРСОВ</div></div>
+<h1>Конвертер Stars</h1><div class="sub">Stars → TON → RUB · расчёт откупа и маржи</div>
+<section class="card">
+<label for="stars">Количество Stars ⭐</label><input id="stars" type="number" min="1" step="1" value="225">
+<div class="grid" style="margin-top:12px">
+<div class="small"><label for="markup">Наценка, %</label><input id="markup" type="number" min="0" step="0.5" value="25"></div>
+<div class="small"><label for="tonrub">TON / RUB</label><input id="tonrub" type="number" min="0" step="0.01" placeholder="Курс TON"></div>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="small"><label for="ton50">Откуп TON за 50 ⭐</label><input id="ton50" type="number" min="0" step="0.0001" value="1"></div>
+<div class="small"><label for="sellOverride">Ручная цена продажи ₽</label><input id="sellOverride" type="number" min="0" step="0.01" placeholder="Авто"></div>
+</div>
+</section>
+<section class="card">
+<label>Результат расчёта</label>
+<div class="results">
+<div class="metric"><span>Откуп, TON</span><strong id="costTon">4.5000</strong></div>
+<div class="metric"><span>Себестоимость, ₽</span><strong id="costRub">—</strong></div>
+<div class="metric"><span>Цена продажи, ₽</span><strong id="saleRub">—</strong></div>
+<div class="metric profit"><span>Прибыль, ₽</span><strong id="profit">—</strong></div>
+</div>
+<div class="note" id="quoteNote">Ожидание котировок…</div>
+<button class="refresh" id="refresh">Обновить котировки</button>
+</section>
+<div class="status">Котировки справочные. Цена покупки может отличаться из-за комиссии и условий Fragment. Проверь сумму перед сделкой. Кошелёк не подключается, seed-фраза не требуется.</div>
+<div class="footer">PRIVATE CALCULATOR · READ-ONLY QUOTES</div>
+</main>
+<script>
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#071226");tg.setBackgroundColor("#06101f")}catch(e){}}
+const $=id=>document.getElementById(id);
+const money=n=>Number.isFinite(n)?n.toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽":"—";
+function calc(){
+ const stars=Number($("stars").value)||0,markup=Number($("markup").value)||0,ton50=Number($("ton50").value)||0,rate=Number($("tonrub").value)||0;
+ const ton=stars/50*ton50,cost=ton*rate,sale=Number($("sellOverride").value)>0?Number($("sellOverride").value):cost*(1+markup/100);
+ $("costTon").textContent=ton.toFixed(4);
+ $("costRub").textContent=money(cost);
+ $("saleRub").textContent=money(sale);
+ $("profit").textContent=money(sale-cost);
+}
+["stars","markup","tonrub","ton50","sellOverride"].forEach(id=>$(id).addEventListener("input",calc));
+async function refresh(){
+ $("live").textContent="ОБНОВЛЕНИЕ…";
+ try{
+  const r=await fetch("/api/rates",{cache:"no-store"});if(!r.ok)throw Error("rates");
+  const q=await r.json();
+  if(q.ton_rub)$("tonrub").value=Number(q.ton_rub).toFixed(2);
+  if(q.ton_per_50_stars)$("ton50").value=Number(q.ton_per_50_stars).toFixed(4);
+  $("live").textContent=q.ton_live&&q.fragment_live?"КУРСЫ LIVE":"ЧАСТИЧНО / РУЧНОЙ";
+  $("quoteNote").textContent=(q.fragment_note||"")+". "+(q.ton_note||"")+". Источник Stars — независимый API, не официальный Fragment.";
+ }catch(e){$("live").textContent="НЕТ СВЯЗИ";$("quoteNote").textContent="Не удалось загрузить котировки. Введи курсы вручную."}
+ calc();
+}
+$("refresh").addEventListener("click",refresh);refresh();
+</script></body>
+</html>
